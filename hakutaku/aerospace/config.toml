@@ -1,0 +1,202 @@
+config-version = 2
+
+# JankyBorders reads ~/.config/borders/bordersrc for the focused window border
+after-startup-command = [
+  'exec-and-forget sketchybar',
+  'exec-and-forget borders',
+  'exec-and-forget ~/.config/aerospace/arrange',
+]
+
+start-at-login = true
+
+accordion-padding = 20
+default-root-container-layout = 'accordion'
+
+automatically-unhide-macos-hidden-apps = false
+
+persistent-workspaces = ["term", "slack", "code", "notes", "web", "firefox", "misc", "spotify"]
+
+# SketchyBar hooks
+exec-on-workspace-change = ['/bin/bash', '-c',
+  'sketchybar --trigger aerospace_workspace_change FOCUSED_WORKSPACE=$AEROSPACE_FOCUSED_WORKSPACE'
+]
+on-focus-changed = [
+  'exec-and-forget sketchybar --trigger aerospace_mode_changed',
+  # Disabled while testing whether it turns Slack clicks into text selection
+  # 'move-mouse window-lazy-center',
+]
+on-focused-monitor-changed = ['move-mouse monitor-lazy-center']
+on-mode-changed = ['exec-and-forget sketchybar --trigger aerospace_mode_changed']
+
+[gaps]
+inner.horizontal = 8
+inner.vertical = 8
+outer.left = 8
+outer.bottom = 8
+# Clears SketchyBar (38px on the notched built-in display, 32px elsewhere)
+outer.top = [{ monitor."built-in" = 46 }, 40]
+outer.right = 8
+
+[mode.main.binding]
+alt-h = 'focus --boundaries all-monitors-outer-frame left'
+alt-l = 'focus --boundaries all-monitors-outer-frame right'
+alt-j = 'focus down --boundaries-action wrap-around-the-workspace'
+alt-k = 'focus up --boundaries-action wrap-around-the-workspace'
+shift-alt-h = 'workspace prev'
+shift-alt-l = 'workspace next'
+alt-r = 'mode resize'
+
+# Cycle through windows in the current workspace, wrapping at the end, keeping
+# the focused one fullscreen
+alt-tab = ['fullscreen off', 'focus dfs-next --wrap-around', 'fullscreen on']
+alt-backtick = ['fullscreen off', 'focus dfs-prev --wrap-around', 'fullscreen on']
+alt-f = 'fullscreen'
+alt-p = 'mode passthrough'
+
+alt-1 = 'workspace term'
+alt-2 = 'workspace slack'
+alt-3 = 'workspace code'
+alt-4 = 'workspace notes'
+alt-5 = 'workspace web'
+alt-6 = 'workspace firefox'
+alt-9 = 'workspace misc'
+alt-0 = 'workspace spotify'
+alt-shift-1 = 'move-node-to-workspace term --focus-follows-window'
+alt-shift-2 = 'move-node-to-workspace slack --focus-follows-window'
+alt-shift-3 = 'move-node-to-workspace code --focus-follows-window'
+alt-shift-4 = 'move-node-to-workspace notes --focus-follows-window'
+alt-shift-5 = 'move-node-to-workspace web --focus-follows-window'
+alt-shift-6 = 'move-node-to-workspace firefox --focus-follows-window'
+alt-shift-9 = 'move-node-to-workspace misc --focus-follows-window'
+alt-shift-0 = 'move-node-to-workspace spotify --focus-follows-window'
+
+# Send every open window back to its workspace, and workspaces back to their monitors
+# (see aerospace/arrange)
+alt-shift-a = 'exec-and-forget ~/.config/aerospace/arrange'
+# Move the current workspace to the next monitor (pinned workspaces can't move)
+alt-shift-tab = 'move-workspace-to-monitor --wrap-around next'
+# Move the current workspace to a specific monitor, counted left to right
+# (1 = built-in); does nothing if that monitor isn't connected
+ctrl-alt-1 = 'move-workspace-to-monitor 1'
+ctrl-alt-2 = 'move-workspace-to-monitor 2'
+ctrl-alt-3 = 'move-workspace-to-monitor 3'
+
+[mode.resize.binding]
+minus = 'resize smart -50'
+shift-equal = 'resize smart +50'
+equal = 'balance-sizes'
+esc = 'mode main'
+ctrl-c = 'mode main'
+enter = 'mode main'
+
+# Disables all bindings so app shortcuts pass through
+[mode.passthrough.binding]
+alt-p = 'mode main'
+
+[[on-window-detected]]
+if.app-id = 'com.microsoft.VSCode'
+run = 'move-node-to-workspace code'
+
+[[on-window-detected]]
+if.app-id = 'dev.kiro.desktop'
+run = 'move-node-to-workspace code'
+
+[[on-window-detected]]
+if.app-id = 'com.amazon.kiro.crew'
+run = 'move-node-to-workspace code'
+
+# Herdr can run without a bundle ID (as 'herdr-app'), so match the name too
+[[on-window-detected]]
+if.app-id = 'dev.herdr.app'
+run = 'move-node-to-workspace code'
+
+[[on-window-detected]]
+if.app-name-regex-substring = '^herdr'
+run = 'move-node-to-workspace code'
+
+[[on-window-detected]]
+if.app-id = 'org.mozilla.firefox'
+run = 'move-node-to-workspace firefox'
+
+[[on-window-detected]]
+if.app-id = 'com.google.Chrome'
+run = 'move-node-to-workspace web'
+
+[[on-window-detected]]
+if.app-id = 'com.brave.Browser'
+run = 'move-node-to-workspace web'
+
+[[on-window-detected]]
+if.app-id = 'com.apple.Safari'
+run = 'move-node-to-workspace web'
+
+[[on-window-detected]]
+if.app-id = 'md.obsidian'
+run = 'move-node-to-workspace notes'
+
+[[on-window-detected]]
+if.app-id = 'com.tinyspeck.slackmacgap'
+run = 'move-node-to-workspace slack'
+
+[[on-window-detected]]
+if.app-id = 'com.mitchellh.ghostty'
+run = 'move-node-to-workspace term'
+
+[[on-window-detected]]
+if.app-id = 'com.apple.Terminal'
+run = 'move-node-to-workspace term'
+
+[[on-window-detected]]
+if.app-id = 'com.spotify.client'
+run = 'move-node-to-workspace spotify'
+
+[[on-window-detected]]
+if.app-id = 'com.apple.finder'
+run = 'layout floating'
+
+[[on-window-detected]]
+if.app-id = 'com.brnbw.Tuna'
+run = 'layout floating'
+
+[[on-window-detected]]
+if.app-id = 'com.apple.Preview'
+run = 'layout floating'
+
+[[on-window-detected]]
+if.app-id = 'com.apple.QuickTimePlayerX'
+run = 'layout floating'
+
+[[on-window-detected]]
+if.app-id = 'com.sindresorhus.Plain-Text-Editor'
+run = 'layout floating'
+
+[[on-window-detected]]
+if.app-id = 'to.holepunch.runtime'
+run = 'layout floating'
+
+[[on-window-detected]]
+if.app-id = 'com.github.Electron'
+run = 'layout floating'
+
+[[on-window-detected]]
+if.app-id = 'com.brnbw.Poof'
+run = 'layout floating'
+
+[[on-window-detected]]
+if.app-id = 'com.brnbw.Egomaxxing'
+run = 'layout floating'
+
+# Catch-all: must stay last. Only the first matching rule runs, so any app
+# without a rule above lands in misc.
+[[on-window-detected]]
+if = 'true'
+run = 'move-node-to-workspace misc'
+
+# slack, spotify and firefox are pinned to the built-in display.
+# term, code, notes, web and misc aren't pinned, so alt-shift-tab and
+# ctrl-alt-1/2/3 can move them; their default monitors live in DEFAULT_MONITORS
+# in aerospace/arrange, applied on startup and with alt-shift-a.
+[workspace-to-monitor-force-assignment]
+slack = 'built-in'
+firefox = 'built-in'
+spotify = 'built-in'

@@ -1,0 +1,50 @@
+#!/bin/bash
+
+source "$CONFIG_DIR/colors.sh"
+PLUGIN_DIR="$CONFIG_DIR/plugins"
+
+# Taller on the notched display so the bar fills the notch height
+sketchybar --bar position=top height=32 notch_display_height=38 color=0x00000000
+
+default=(
+  padding_left=6
+  padding_right=6
+  icon.font="Symbols Nerd Font Mono:Regular:15.0"
+  icon.color=$TEXT
+  icon.padding_right=6
+  label.font="Iosevka Curly:Regular:14.0"
+  label.color=$TEXT
+)
+sketchybar --default "${default[@]}"
+
+# AeroSpace workspaces
+sketchybar --add event aerospace_workspace_change
+for sid in $(aerospace list-workspaces --all); do
+  sketchybar --add item space.$sid left \
+             --set space.$sid icon.drawing=off label="$sid" \
+                   click_script="aerospace workspace $sid" \
+                   script="$PLUGIN_DIR/aerospace.sh $sid" \
+             --subscribe space.$sid aerospace_workspace_change
+done
+
+# AeroSpace mode, hidden while in main
+sketchybar --add event aerospace_mode_changed \
+           --add item mode left \
+           --set mode icon= icon.color=$ACCENT label.color=$ACCENT \
+                 script="$PLUGIN_DIR/mode.sh" \
+           --subscribe mode aerospace_mode_changed
+
+# Focused app, with its real app icon
+sketchybar --add item front_app left \
+           --set front_app padding_left=16 \
+                 icon.background.drawing=on icon.background.image.scale=0.5 \
+                 script="$PLUGIN_DIR/front_app.sh" \
+           --subscribe front_app front_app_switched
+
+sketchybar --add item clock right \
+           --set clock icon= update_freq=10 script="$PLUGIN_DIR/clock.sh" \
+           --add item battery right \
+           --set battery update_freq=120 script="$PLUGIN_DIR/battery.sh" \
+           --subscribe battery system_woke power_source_change
+
+sketchybar --update

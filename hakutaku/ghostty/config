@@ -1,0 +1,43 @@
+font-family = "Iosevka Curly"
+font-size = 16
+adjust-cell-height = 15%
+
+background-opacity = 0.90
+background-blur = true
+theme = TokyoNight Night
+
+cursor-style = block
+cursor-style-blink = false
+cursor-color = #fe5c01
+cursor-text = #ffffff
+shell-integration-features = no-cursor
+
+window-padding-x = 8
+window-padding-y = 4,8
+window-colorspace = display-p3
+window-height = 36
+window-width = 120
+
+# Keep physical scrolling at Ghostty's defaults. FlickRing controls the speed
+# of its own synthetic scroll events independently.
+mouse-scroll-multiplier = precision:1,discrete:3
+
+# Word navigation
+keybind = opt+arrow_left=text:\x1bb
+keybind = opt+arrow_right=text:\x1bf
+keybind = opt+backspace=text:\x17
+
+# Line navigation
+keybind = cmd+arrow_left=csi:H
+keybind = cmd+arrow_right=csi:F
+
+# Command palette
+#keybind = cmd+k=toggle_quick_terminal
+
+# Tmux window switching (uses physical bracket keys on Ghostty 1.2+)
+keybind = cmd+shift+bracket_left=text:\x02p
+keybind = cmd+shift+bracket_right=text:\x02n
+
+keybind = shift+enter=text:\x1b\r
+
+shell-integration-features = ssh-env,ssh-terminfo

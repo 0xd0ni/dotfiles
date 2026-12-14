@@ -1,0 +1,92 @@
+#!/opt/homebrew/bin/python3
+"""Move every open window to the workspace its on-window-detected rule picks,
+then move unpinned workspaces back to their default monitors.
+
+Rules are read from the AeroSpace config, so there is no separate list to keep
+in sync. Like AeroSpace, the first matching rule wins; rules that don't move a
+window (e.g. 'layout floating') leave it where it is.
+"""
+import json
+import os
+import re
+import subprocess
+import tomllib
+
+CONFIG = os.path.expanduser("~/.config/aerospace/aerospace.toml")
+MOVE = "move-node-to-workspace "
+
+# Default monitor for workspaces that aren't pinned in the config, so they can
+# be moved by hand; this puts them back. Patterns are AeroSpace monitor
+# patterns and the first one that exists is used. Numbers count monitors left
+# to right (1 = built-in), which stays stable when macOS renames the two
+# identical Dells. '^(?!built-in)' matches any monitor that isn't the built-in
+# display, for when only one external is connected.
+EXTERNAL = "^(?!built-in)"
+DEFAULT_MONITORS = {
+    "term": ["2", EXTERNAL],  # middle Dell, or the only external
+    "code": ["2", EXTERNAL],  # middle Dell, or the only external
+    "web": ["3", EXTERNAL],  # right Dell, or the only external
+    "notes": ["built-in"],
+}
+
+
+def aerospace(*args):
+    return subprocess.run(
+        ["aerospace", *args], check=True, capture_output=True, text=True
+    ).stdout
+
+
+def matches(rule, window):
+    cond = rule.get("if", {})
+    if cond == "true":
+        return True
+    # Only app-id and app-name-regex-substring are understood; skip rules using
+    # anything else
+    if not cond or not set(cond) <= {"app-id", "app-name-regex-substring"}:
+        return False
+    if "app-id" in cond and cond["app-id"] != window["app-bundle-id"]:
+        return False
+    # AeroSpace matches this case-insensitively, anywhere in the name
+    pattern = cond.get("app-name-regex-substring")
+    return pattern is None or re.search(pattern, window["app-name"], re.IGNORECASE) is not None
+
+
+def target_workspace(rules, window):
+    for rule in rules:
+        if matches(rule, window):
+            run = rule["run"]
+            for command in [run] if isinstance(run, str) else run:
+                if command.startswith(MOVE):
+                    return command[len(MOVE):].split()[0]
+            return None
+    return None
+
+
+def main():
+    with open(CONFIG, "rb") as f:
+        rules = tomllib.load(f).get("on-window-detected", [])
+
+    windows = json.loads(aerospace(
+        "list-windows", "--all", "--json",
+        "--format", "%{window-id} %{app-bundle-id} %{app-name} %{workspace}",
+    ))
+    for w in windows:
+        target = target_workspace(rules, w)
+        if target and target != w["workspace"]:
+            aerospace("move-node-to-workspace", "--window-id", str(w["window-id"]), target)
+            print(f"{w['app-name']}: {w['workspace']} -> {target}")
+
+    for workspace, monitors in DEFAULT_MONITORS.items():
+        # Fails harmlessly when none of the monitors are connected
+        subprocess.run(
+            ["aerospace", "move-workspace-to-monitor", "--workspace", workspace, "--", *monitors],
+            capture_output=True,
+        )
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except subprocess.CalledProcessError as e:
+        # e.g. "Can't connect to AeroSpace server" when AeroSpace isn't running
+        raise SystemExit(f"aerospace-arrange: {e.stderr.strip().splitlines()[0]}")
